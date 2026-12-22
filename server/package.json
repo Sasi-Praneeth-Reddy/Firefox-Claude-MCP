@@ -1,6 +1,6 @@
 {
   "name": "firefox-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MCP server that lets Claude control your own Firefox through a companion extension",
   "type": "module",
   "bin": {
@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "gifenc": "^1.0.3",
+    "jpeg-js": "^0.4.4",
     "ws": "^8.22.2",
     "zod": "^4.6.7"
   }

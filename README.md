@@ -19,7 +19,7 @@ Right now the add-on is not listed on addons.mozilla.org, so you have to load it
 
 ## Setup
 
-Requires Node 18 or newer and Firefox 109 or newer.
+Requires Node 18 or newer and Firefox 142 or newer.
 
 ### 1. Get the code and install the server
 
@@ -43,7 +43,7 @@ Firefox removes a temporary add-on when it restarts, so you repeat this each ses
 Firefox only keeps add-ons that Mozilla has signed. Signing for personal use is free and takes a few minutes.
 
 1. In `extension/manifest.json`, change the `"id"` under `gecko` to something of your own, for example `mcp-bridge-yourname@local`. Every signed add-on needs an ID nobody else has registered, and the one in this repo is already taken.
-2. Zip the two files inside `extension/` (the files themselves, not the folder).
+2. Zip the three files inside `extension/` (the files themselves, not the folder).
 3. Sign in at the [Add-on Developer Hub](https://addons.mozilla.org/developers/), click **Submit a New Add-on**, and choose **On your own** as the distribution method.
 4. Upload the zip. Answer **No** when asked whether you need to submit source code.
 5. When the version shows **Approved**, download the `.xpi` and install it from `about:addons` (gear icon, **Install Add-on From File**).
@@ -87,20 +87,36 @@ Ask Claude: "List my Firefox tabs." The extension's toolbar badge shows **on** o
 
 ## Tools
 
+Names and inputs follow Anthropic's Claude in Chrome extension, so Claude works the same way in both browsers.
+
 | Tool | What it does |
 | --- | --- |
-| `tabs_list` | Every open tab with its id, title and URL |
-| `tab_create`, `tab_close`, `tab_activate` | Open, close, or bring a tab to the front |
+| `tabs_context_mcp`, `tabs_create_mcp`, `tabs_close_mcp` | List, open and close Claude's tabs |
+| `tabs_use_mcp` | Bring one of your own tabs into Claude's group, when you ask it to work there |
 | `navigate` | Load a URL, or `back` / `forward` / `reload` |
+| `computer` | Click, double-click, right-click, hover, drag, type, press keys, scroll, screenshot, zoom, wait |
+| `read_page` | The page as an accessibility tree with element refs, including frames and shadow DOM |
+| `find` | Find elements by description, e.g. "search bar" |
+| `form_input` | Set text, numbers, dates, checkboxes, radios and dropdowns |
 | `get_page_text` | Readable text of the page |
-| `read_page` | Visible links, buttons and inputs as numbered refs |
-| `click` | Click an element by ref or CSS selector |
-| `type` | Fill an input or editable area, pick a `<select>` option, optionally submit |
-| `scroll` | Scroll the page, or bring an element into view |
-| `screenshot` | JPEG of the tab's visible area |
-| `run_javascript` | Run code in the page and return the result |
+| `javascript_tool` | Run code as the page and return the result |
+| `file_upload`, `upload_image` | Put files, or a screenshot, into a file input or drop area |
+| `read_console_messages`, `read_network_requests` | See the page's console output, errors and requests |
+| `resize_window` | Resize the window |
+| `gif_creator` | Record a tab as an animated GIF |
+| `browser_batch` | Run several steps in one call |
 
-Tools that take a `tabId` use the active tab when it is omitted.
+Screenshots saved to disk and GIFs go to `Downloads/firefox-mcp`.
+
+## Staying in control
+
+- **Its own tab group.** Claude works only in an orange "Claude" tab group. It can't act on your other tabs unless it brings one in with `tabs_use_mcp`. Drag a tab out of the group to take it back.
+- **Stop.** While Claude is acting, the page shows "Claude is using this tab" with a Stop button. The toolbar button stops and resumes it too. Pages, and Claude, can't press either.
+- **Dialogs.** Confirm and prompt boxes opened by Claude's actions are dismissed unless Claude asks to accept them, and it is told what they said.
+
+## Upgrading from 0.1
+
+Update both halves: run `npm install` in `server/` again, and install the new version of the extension. The 0.1 tools (`tabs_list`, `click`, `type`, `screenshot` and so on) are replaced by the ones above.
 
 ## Using several Claude apps at once
 
@@ -112,6 +128,7 @@ Each Claude app starts its own copy of the server. The first copy holds the Fire
 | --- | --- | --- |
 | `FIREFOX_MCP_PORT` | `8765` | WebSocket port. Change `PORT` at the top of `extension/background.js` to match. |
 | `FIREFOX_MCP_TIMEOUT_MS` | `45000` | How long to wait for Firefox to answer a call |
+| `FIREFOX_MCP_UPLOAD_DIRS` | your home folder | Folders `file_upload` may read from, separated by `;` on Windows or `:` elsewhere |
 
 ## Security
 
@@ -119,8 +136,9 @@ This gives Claude the same access to your signed-in sites that you have. Conside
 
 - The server listens on `127.0.0.1` only. It accepts the extension (a `moz-extension://` origin) and other copies of itself, and rejects connections from web pages.
 - Page content can contain text written to steer an AI. Review what Claude is about to do on sites where a wrong click costs something, such as payments, sending messages, or deleting data.
-- `run_javascript` can do anything a content script can. Remove that tool from `server/index.js` if you don't want it.
-- The extension sends page text and tab URLs to the local server, which passes them to Claude. It sends nothing anywhere else.
+- `javascript_tool` can do anything the page can. Remove that tool from `server/index.js` if you don't want it.
+- `file_upload` refuses hidden files, key files and application data, and anything outside the allowed folders.
+- The extension sends page content, screenshots, and the console and network activity of Claude's tabs to the local server, which passes them to Claude. It sends nothing anywhere else.
 
 ## Troubleshooting
 
@@ -131,8 +149,10 @@ This gives Claude the same access to your signed-in sites that you have. Conside
 
 ## Limits
 
-- Clicks and typing are simulated DOM events, which a small number of sites ignore.
-- No file uploads, download handling, or access inside cross-origin iframes yet.
+- Firefox gives extensions no way to send real mouse and keyboard input, which Chrome does. Clicks and keys are simulated, and the browser's own reactions to them are imitated. Most sites, React apps and rich-text editors work; a few that insist on real input won't, and menus that open only through CSS `:hover` stay shut (use `javascript_tool`).
+- `find` matches words, not meaning.
+- Console messages from the first instant of a very fast page load can be missed.
+- No download handling, and no site-by-site permission list: approve actions in your Claude app.
 - Uses Manifest V2, which Firefox still supports.
 
 Bug reports and pull requests are welcome.
