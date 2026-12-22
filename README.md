@@ -1,27 +1,31 @@
+<p align="center"><img src="extension/icon.svg" width="88" alt="MCP Browser Bridge icon"></p>
+
 # Firefox Claude MCP
 
-Let Claude control your own Firefox: the real browser, with your tabs and sign-ins. Works with Claude Code and the Claude desktop app.
+Let Claude use your own Firefox: read pages, click, type, fill in forms, upload files and debug sites, in the real browser with your sign-ins. It works with the Claude desktop app and Claude Code, and adds a chat sidebar to Firefox.
 
-```
-Claude  <--MCP over stdio-->  server/index.js  <--WebSocket on 127.0.0.1:8765-->  Firefox extension
-```
+![Claude filling in and submitting a form in Firefox](docs/demo.gif)
 
-There are two parts, and you need both:
+> An independent, unofficial project. Not affiliated with or endorsed by Anthropic or Mozilla.
 
-- `server/` is a Node MCP server. Claude starts it and calls its tools.
-- `extension/` is a Firefox add-on ("MCP Browser Bridge") that connects to the server and carries out each call in your tabs.
+## Features
 
-This is an independent project. It is not affiliated with Anthropic or Mozilla.
+- **Familiar tools.** The same tool names as Anthropic's Claude in Chrome extension, so Claude already knows how to use them.
+- **Chat sidebar.** One click opens claude.ai beside your page, on your existing plan. No API key.
+- **Its own tab group.** Claude leaves your other tabs alone unless you ask it to use one.
+- **A Stop button** on every page Claude is working in.
+- **Made for developers too.** Console messages, network requests, JavaScript, window resizing and GIF recording.
+- **Local.** The server listens only on your computer.
 
-## Want a one-click install?
+## Would you use this?
 
-Right now the add-on is not listed on addons.mozilla.org, so you have to load it yourself (steps below). **If you would use this and want a normal "Add to Firefox" install, please [open an issue](https://github.com/Sasi-Praneeth-Reddy/Firefox-Claude-MCP/issues) saying so, or add a 👍 to an existing one.** If enough people ask, I will publish it as a public add-on.
+The add-on isn't listed on addons.mozilla.org yet, so installing it takes a few steps. **If you'd like a normal "Add to Firefox" button, please [open an issue](https://github.com/Sasi-Praneeth-Reddy/Firefox-Claude-MCP/issues) saying so, or add a 👍 to an existing one.** If enough people ask, I'll publish it.
 
-## Setup
+## Install
 
-Requires Node 18 or newer and Firefox 142 or newer.
+You need Node 18 or newer, Firefox 142 or newer, and the Claude desktop app or Claude Code.
 
-### 1. Get the code and install the server
+### 1. Get the server
 
 ```bash
 git clone https://github.com/Sasi-Praneeth-Reddy/Firefox-Claude-MCP.git
@@ -29,65 +33,78 @@ cd Firefox-Claude-MCP/server
 npm install
 ```
 
-### 2. Load the extension in Firefox
+### 2. Add it to Claude
 
-**Quick way (temporary):**
+**Claude desktop app**
 
-1. Open `about:debugging#/runtime/this-firefox`.
-2. Click **Load Temporary Add-on...** and pick `extension/manifest.json`.
+1. Quit the app completely (on Windows, from the system tray). It rewrites its settings file, so an edit made while it's running can be lost.
+2. Open `claude_desktop_config.json`:
+   - Windows: `%APPDATA%\Claude\claude_desktop_config.json`
+   - macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
+   - Linux: `~/.config/Claude/claude_desktop_config.json`
+3. Add the `firefox` entry, with the full path on your computer. On Windows, double every backslash.
 
-Firefox removes a temporary add-on when it restarts, so you repeat this each session.
+   ```json
+   {
+     "mcpServers": {
+       "firefox": {
+         "command": "node",
+         "args": ["C:\\Users\\you\\Firefox-Claude-MCP\\server\\index.js"]
+       }
+     }
+   }
+   ```
+4. Open the app again.
 
-**Permanent way (sign your own copy):**
-
-Firefox only keeps add-ons that Mozilla has signed. Signing for personal use is free and takes a few minutes.
-
-1. In `extension/manifest.json`, change the `"id"` under `gecko` to something of your own, for example `mcp-bridge-yourname@local`. Every signed add-on needs an ID nobody else has registered, and the one in this repo is already taken.
-2. Zip the files inside `extension/` (the files themselves, not the folder).
-3. Sign in at the [Add-on Developer Hub](https://addons.mozilla.org/developers/), click **Submit a New Add-on**, and choose **On your own** as the distribution method.
-4. Upload the zip. Answer **No** when asked whether you need to submit source code.
-5. When the version shows **Approved**, download the `.xpi` and install it from `about:addons` (gear icon, **Install Add-on From File**).
-
-### 3. Register the server with Claude
-
-Use the full path to `server/index.js` on your machine.
-
-**Claude Code:**
+**Claude Code**
 
 ```bash
-claude mcp add firefox -- node /absolute/path/to/Firefox-Claude-MCP/server/index.js
+claude mcp add firefox -- node /full/path/to/Firefox-Claude-MCP/server/index.js
 ```
 
-**Claude desktop app:** add this to `claude_desktop_config.json`.
+### 3. Load the extension
 
-```json
-{
-  "mcpServers": {
-    "firefox": {
-      "command": "node",
-      "args": ["/absolute/path/to/Firefox-Claude-MCP/server/index.js"]
-    }
-  }
-}
-```
+1. In Firefox, open `about:debugging#/runtime/this-firefox`.
+2. Click **Load Temporary Add-on** and pick `extension/manifest.json`.
 
-The file is at:
+The toolbar icon shows a green **on** badge once it's connected. Firefox forgets temporary add-ons when it restarts; to keep it, sign your own copy as below.
 
-- macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
-- Windows: `%APPDATA%\Claude\claude_desktop_config.json`
-- Linux: `~/.config/Claude/claude_desktop_config.json`
+<details>
+<summary><b>Keep it installed: sign your own copy (free)</b></summary>
 
-On Windows, double every backslash in the path, for example `C:\\Users\\you\\Firefox-Claude-MCP\\server\\index.js`.
+Firefox only keeps add-ons that Mozilla has signed. Signing one for yourself doesn't publish it.
 
-Quit the desktop app completely before editing the file (on Windows, from the system tray), because the app rewrites this file and can overwrite an edit made while it is running. Then reopen it.
+1. In `extension/manifest.json`, change the `id` under `gecko` to something of your own, such as `mcp-bridge-yourname@local`. The one in this repo is already registered.
+2. Zip the files inside `extension/` (the files themselves, not the folder).
+3. In the [Add-on Developer Hub](https://addons.mozilla.org/developers/), click **Submit a New Add-on** and choose **On your own**.
+4. Upload the zip. Answer **No** to the source code question; there is no build step.
+5. Once it's **Approved**, open the version page in Firefox and click the `.xpi` file to install it.
+
+</details>
 
 ### 4. Try it
 
-Ask Claude: "List my Firefox tabs." The extension's toolbar badge shows **on** once Claude has started the server.
+Start a new chat and ask:
+
+> In Firefox, open duckduckgo.com, search for "weather in London", and show me a screenshot.
+
+More to try:
+
+- "Use the invoice tab I have open in Firefox and summarize it."
+- "Open localhost:3000 in Firefox, submit the form, and tell me about any console errors or failed requests."
+- "Record a GIF in Firefox of adding an item to the cart."
+
+## Chat sidebar
+
+Click the toolbar button, or press Alt+Shift+C, to open claude.ai in Firefox's sidebar with your normal sign-in and plan. For the chat to control Firefox, the Claude desktop app has to be running on the same computer, signed in to the same account, with the server added to it (step 2). The extension only opens the page; it doesn't read your chats.
+
+## Staying in control
+
+- **Its own tab group.** Claude works only in an orange "Claude" tab group. It can't act on your other tabs unless it brings one in with `tabs_use_mcp`. Drag a tab out of the group to take it back.
+- **Stop.** While Claude is acting, the page shows "Claude is using this tab" with a Stop button. Right-clicking the toolbar button also offers Stop and Resume. Pages can't press either.
+- **Dialogs.** Confirm and prompt boxes opened by Claude's actions are dismissed unless Claude asks to accept them, and it is told what they said.
 
 ## Tools
-
-Names and inputs follow Anthropic's Claude in Chrome extension, so Claude works the same way in both browsers.
 
 | Tool | What it does |
 | --- | --- |
@@ -108,19 +125,13 @@ Names and inputs follow Anthropic's Claude in Chrome extension, so Claude works 
 
 Screenshots saved to disk and GIFs go to `Downloads/firefox-mcp`.
 
-## Chat sidebar
+## How it works
 
-Click the toolbar button, or press Alt+Shift+C, to open claude.ai in Firefox's sidebar with your normal sign-in and plan. For the chat to control Firefox, the Claude desktop app has to be running on the same computer, signed in to the same account, with the server registered in it (step 3). The extension only opens the page; it doesn't read your chats.
+```
+Claude  <-- MCP over stdio -->  server/index.js  <-- WebSocket, 127.0.0.1:8765 -->  Firefox extension
+```
 
-## Staying in control
-
-- **Its own tab group.** Claude works only in an orange "Claude" tab group. It can't act on your other tabs unless it brings one in with `tabs_use_mcp`. Drag a tab out of the group to take it back.
-- **Stop.** While Claude is acting, the page shows "Claude is using this tab" with a Stop button. Right-clicking the toolbar button also offers Stop and Resume. Pages can't press either.
-- **Dialogs.** Confirm and prompt boxes opened by Claude's actions are dismissed unless Claude asks to accept them, and it is told what they said.
-
-## Upgrading from 0.1
-
-Update both halves: run `npm install` in `server/` again, and install the new version of the extension. The 0.1 tools (`tabs_list`, `click`, `type`, `screenshot` and so on) are replaced by the ones above.
+Claude starts the Node server, which passes each request to the extension, and the extension carries it out in Claude's tabs. The code is plain JavaScript with no build step.
 
 ## Using several Claude apps at once
 
@@ -150,6 +161,8 @@ This gives Claude the same access to your signed-in sites that you have. Conside
 - **"firefox" is missing from the desktop app's connectors.** The config edit did not take. Quit the app fully, check the entry is still in the file, and check the JSON is valid.
 - **The desktop app says the server failed to start.** It may not find `node`. Put the full path to the Node executable in `"command"`.
 - **A tool fails on one page.** Firefox blocks extensions on `about:` pages, `addons.mozilla.org`, and a few other protected sites.
+- **A sidebar chat says it can't reach Firefox.** Check that the desktop app is running. If it is, open the same chat in the desktop app, send one message there, then go back to the sidebar.
+- **"The extension is older than this server."** The two halves are on different versions. Install the current extension.
 
 ## Limits
 
@@ -159,4 +172,10 @@ This gives Claude the same access to your signed-in sites that you have. Conside
 - No download handling, and no site-by-site permission list: approve actions in your Claude app.
 - Uses Manifest V2, which Firefox still supports.
 
-Bug reports and pull requests are welcome.
+## Upgrading from 0.1
+
+Update both halves: run `npm install` in `server/` again, and install the new version of the extension. The 0.1 tools (`tabs_list`, `click`, `type`, `screenshot` and so on) are replaced by the ones above.
+
+## Contributing
+
+Bug reports and pull requests are welcome. For a site that doesn't respond properly, include its address and what you asked Claude to do.
