@@ -19,9 +19,24 @@ function showStatus() {
   browser.browserAction.setBadgeText({ text: paused ? "stop" : on ? "on" : "" });
   browser.browserAction.setBadgeBackgroundColor({ color: paused ? "#c62828" : "#2e7d32" });
   browser.browserAction.setTitle({
-    title: "MCP Browser Bridge: " + (paused ? "stopped (click to resume)" : on ? "connected (click to stop Claude)" : "not connected"),
+    title: "MCP Browser Bridge: " + (paused ? "Claude is stopped" : on ? "connected" : "not connected") + "\nClick for the chat sidebar, right-click to " + (paused ? "resume" : "stop") + " Claude",
   });
+  browser.menus.update("toggle-pause", { title: paused ? "Resume Claude" : "Stop Claude" }).catch(() => {});
 }
+
+// ---------- chat sidebar and toolbar button ----------
+
+// claude.ai itself, loaded as an ordinary page with the user's normal sign-in.
+// The extension doesn't read or change anything in it.
+const CHAT_URL = "https://claude.ai/new";
+browser.sidebarAction.setPanel({ panel: CHAT_URL });
+
+browser.menus.create({ id: "toggle-pause", title: "Stop Claude", contexts: ["browser_action"] });
+browser.menus.onClicked.addListener((info) => {
+  if (info.menuItemId === "toggle-pause") togglePause();
+});
+// toggle() only works directly inside the click, so nothing may be awaited first.
+browser.browserAction.onClicked.addListener(() => browser.sidebarAction.toggle());
 
 // Firefox makes each WebSocket retry after a failure wait longer, up to a minute.
 // A plain request has no such penalty, so check that the server is up first.
@@ -54,7 +69,7 @@ async function connect() {
       const handler = Object.hasOwn(handlers, msg.method) && handlers[msg.method];
       if (!handler) throw new Error(`Unknown method: ${msg.method}`);
       if (paused && msg.method !== "ping") {
-        throw new Error("The user pressed Stop in Firefox. Do not retry; tell them you stopped, and that they can click Resume on the page or the extension's toolbar button to continue.");
+        throw new Error("The user pressed Stop in Firefox. Do not retry; tell them you stopped, and that they can click Resume on the page, or right-click the extension's toolbar button to continue.");
       }
       reply.result = await handler(msg.params || {});
     } catch (err) {
@@ -69,7 +84,6 @@ async function togglePause() {
   showStatus();
   for (const id of claudeTabs) overlay(id, paused ? "paused" : "active");
 }
-browser.browserAction.onClicked.addListener(togglePause);
 browser.runtime.onMessage.addListener((msg, sender) => {
   if (msg?.type === "toggle-pause" && sender.id === browser.runtime.id) togglePause();
 });

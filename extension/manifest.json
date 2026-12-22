@@ -1,18 +1,54 @@
 {
   "manifest_version": 2,
   "name": "MCP Browser Bridge",
-  "version": "0.2.0",
+  "version": "0.3.2",
   "description": "Connects this browser to a local MCP server so Claude can read and act in the tabs of its own tab group.",
   "browser_specific_settings": {
     "gecko": {
       "id": "firefox-mcp-bridge-dec1c04880@local",
       "strict_min_version": "142.0",
       "data_collection_permissions": {
-        "required": ["websiteContent", "browsingActivity"]
+        "required": [
+          "websiteContent",
+          "browsingActivity"
+        ]
       }
     }
   },
-  "permissions": ["tabs", "tabGroups", "webNavigation", "webRequest", "<all_urls>"],
-  "background": { "scripts": ["background.js"], "persistent": true },
-  "browser_action": { "default_title": "MCP Browser Bridge: not connected" }
+  "permissions": [
+    "tabs",
+    "tabGroups",
+    "webNavigation",
+    "webRequest",
+    "menus",
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ],
+    "persistent": true
+  },
+  "browser_action": {
+    "default_title": "MCP Browser Bridge",
+    "default_icon": "icon.svg"
+  },
+  "sidebar_action": {
+    "default_title": "Claude chat",
+    "default_panel": "sidebar.html",
+    "open_at_install": false,
+    "default_icon": "icon.svg"
+  },
+  "commands": {
+    "_execute_sidebar_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+C"
+      },
+      "description": "Open or close the Claude chat sidebar"
+    }
+  },
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  }
 }

@@ -43,7 +43,7 @@ Firefox removes a temporary add-on when it restarts, so you repeat this each ses
 Firefox only keeps add-ons that Mozilla has signed. Signing for personal use is free and takes a few minutes.
 
 1. In `extension/manifest.json`, change the `"id"` under `gecko` to something of your own, for example `mcp-bridge-yourname@local`. Every signed add-on needs an ID nobody else has registered, and the one in this repo is already taken.
-2. Zip the three files inside `extension/` (the files themselves, not the folder).
+2. Zip the files inside `extension/` (the files themselves, not the folder).
 3. Sign in at the [Add-on Developer Hub](https://addons.mozilla.org/developers/), click **Submit a New Add-on**, and choose **On your own** as the distribution method.
 4. Upload the zip. Answer **No** when asked whether you need to submit source code.
 5. When the version shows **Approved**, download the `.xpi` and install it from `about:addons` (gear icon, **Install Add-on From File**).
@@ -108,10 +108,14 @@ Names and inputs follow Anthropic's Claude in Chrome extension, so Claude works 
 
 Screenshots saved to disk and GIFs go to `Downloads/firefox-mcp`.
 
+## Chat sidebar
+
+Click the toolbar button, or press Alt+Shift+C, to open claude.ai in Firefox's sidebar with your normal sign-in and plan. For the chat to control Firefox, the Claude desktop app has to be running on the same computer, signed in to the same account, with the server registered in it (step 3). The extension only opens the page; it doesn't read your chats.
+
 ## Staying in control
 
 - **Its own tab group.** Claude works only in an orange "Claude" tab group. It can't act on your other tabs unless it brings one in with `tabs_use_mcp`. Drag a tab out of the group to take it back.
-- **Stop.** While Claude is acting, the page shows "Claude is using this tab" with a Stop button. The toolbar button stops and resumes it too. Pages, and Claude, can't press either.
+- **Stop.** While Claude is acting, the page shows "Claude is using this tab" with a Stop button. Right-clicking the toolbar button also offers Stop and Resume. Pages can't press either.
 - **Dialogs.** Confirm and prompt boxes opened by Claude's actions are dismissed unless Claude asks to accept them, and it is told what they said.
 
 ## Upgrading from 0.1
